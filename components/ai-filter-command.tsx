@@ -9,12 +9,6 @@ import {
   User,
   Clock,
   Plus,
-  Hash,
-  Globe,
-  Shield,
-  GitBranch,
-  Calendar,
-  Sliders,
 } from "lucide-react";
 import {
   Popover,
@@ -24,57 +18,60 @@ import {
 import {
   parseNaturalLanguageFilter,
   FILTER_FIELDS,
-  getDefaultOperator,
-  generateId,
-  type FilterCondition,
-  type AdvancedFilterQuery,
+  type FilterGroup,
 } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
-const FIELD_META: Record<string, { label: string; icon: React.ReactNode }> = {
-  asset_name: { label: "Asset name", icon: <Layers className="w-4 h-4" /> },
-  class: { label: "Class", icon: <Shield className="w-4 h-4" /> },
-  type: { label: "Type", icon: <Layers className="w-4 h-4" /> },
-  environment: { label: "Environment", icon: <Globe className="w-4 h-4" /> },
-  team: { label: "Team", icon: <User className="w-4 h-4" /> },
-  risk_score: { label: "Risk score", icon: <ShieldAlert className="w-4 h-4" /> },
-  critical_issues: { label: "Critical issues", icon: <ShieldAlert className="w-4 h-4" /> },
-  high_issues: { label: "High issues", icon: <ShieldAlert className="w-4 h-4" /> },
-  medium_issues: { label: "Medium issues", icon: <ShieldAlert className="w-4 h-4" /> },
-  low_issues: { label: "Low issues", icon: <ShieldAlert className="w-4 h-4" /> },
-  coverage: { label: "Coverage", icon: <Shield className="w-4 h-4" /> },
-  source: { label: "Source", icon: <GitBranch className="w-4 h-4" /> },
-  visibility: { label: "Visibility", icon: <Globe className="w-4 h-4" /> },
-  activity_status: { label: "Activity status", icon: <Activity className="w-4 h-4" /> },
-  last_scan: { label: "Last scan", icon: <Calendar className="w-4 h-4" /> },
-  first_seen: { label: "First seen", icon: <Clock className="w-4 h-4" /> },
+const FIELD_META: Record<
+  string,
+  { label: string; icon: React.ReactNode }
+> = {
+  status: {
+    label: "Status",
+    icon: <Activity className="w-4 h-4" />,
+  },
+  risk: {
+    label: "Risk",
+    icon: <ShieldAlert className="w-4 h-4" />,
+  },
+  type: {
+    label: "Type",
+    icon: <Layers className="w-4 h-4" />,
+  },
+  owner: {
+    label: "Owner",
+    icon: <User className="w-4 h-4" />,
+  },
+  lastSeen: {
+    label: "Last Seen",
+    icon: <Clock className="w-4 h-4" />,
+  },
 };
 
-const FIELD_KEYS = Object.keys(FILTER_FIELDS);
+const FIELD_KEYS = Object.keys(FIELD_META);
 
 // A "sentence" has at least one space — treat as natural language
 function isNaturalLanguage(input: string): boolean {
   return input.trim().includes(" ");
 }
 
-// Returns field matches for a single token query
-function getTokenMatches(token: string): Array<{ field: string; value?: string; fieldLabel: string }> {
+// Returns {field, value} matches for a single token query
+function getTokenMatches(token: string): Array<{ field: string; value: string; fieldLabel: string }> {
   if (!token) return [];
   const q = token.toLowerCase();
-  const results: Array<{ field: string; value?: string; fieldLabel: string }> = [];
+  const results: Array<{ field: string; value: string; fieldLabel: string }> = [];
 
   for (const [fieldKey, fieldDef] of Object.entries(FILTER_FIELDS)) {
     // Match field label itself
     if (fieldDef.label.toLowerCase().includes(q)) {
-      results.push({ field: fieldKey, fieldLabel: fieldDef.label });
+      // Show first value as a representative entry
+      results.push({ field: fieldKey, value: fieldDef.values[0], fieldLabel: fieldDef.label });
       continue;
     }
     // Match any individual value
-    if (fieldDef.values) {
-      for (const v of fieldDef.values) {
-        if (v.toLowerCase().includes(q)) {
-          results.push({ field: fieldKey, value: v, fieldLabel: fieldDef.label });
-        }
+    for (const v of fieldDef.values) {
+      if (v.toLowerCase().includes(q)) {
+        results.push({ field: fieldKey, value: v, fieldLabel: fieldDef.label });
       }
     }
   }
@@ -82,13 +79,11 @@ function getTokenMatches(token: string): Array<{ field: string; value?: string; 
   return results;
 }
 
-interface AIFilterCommandProps {
-  onAddSimpleFilter: (condition: FilterCondition) => void;
-  onApplyAdvancedQuery: (query: AdvancedFilterQuery) => void;
-  onAdvancedClick: () => void;
+interface AIFilterDropdownProps {
+  onApplyFilters: (filterGroup: FilterGroup) => void;
 }
 
-export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdvancedClick }: AIFilterCommandProps) {
+export function AIFilterCommand({ onApplyFilters }: AIFilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -105,21 +100,16 @@ export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdv
     isNL
       ? []
       : !input.trim()
-      ? FIELD_KEYS.map((key) => ({ 
-          key, 
-          label: FIELD_META[key]?.label || FILTER_FIELDS[key].label, 
-          icon: FIELD_META[key]?.icon || <Layers className="w-4 h-4" /> 
-        }))
+      ? FIELD_KEYS.map((key) => ({ key, label: FIELD_META[key].label, icon: FIELD_META[key].icon }))
       : tokenMatches.map(({ field, value, fieldLabel }) => ({
           key: field,
           label: fieldLabel,
-          icon: FIELD_META[field]?.icon || <Layers className="w-4 h-4" />,
+          icon: FIELD_META[field]?.icon,
           value,
         }));
 
-  // Total items: 1 AI row + (1 Advanced row when no input) + N visible field rows
-  const showAdvancedRow = !input.trim();
-  const totalItems = 1 + (showAdvancedRow ? 1 : 0) + visibleFieldRows.length;
+  // Total items: 1 AI row + N visible field rows
+  const totalItems = 1 + visibleFieldRows.length;
 
   // Reset on close
   useEffect(() => {
@@ -134,36 +124,27 @@ export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdv
   const applyAIFilter = useCallback(
     (query: string) => {
       const parsed = parseNaturalLanguageFilter(query);
-      
-      if (parsed.isComplex && parsed.advanced) {
-        // Complex query - apply as advanced filter
-        onApplyAdvancedQuery(parsed.advanced);
-        setOpen(false);
-      } else if (parsed.simple) {
-        // Simple single condition
-        onAddSimpleFilter(parsed.simple);
+      if (parsed.items.length > 0 && parsed.items.some(item => item.filters.length > 0)) {
+        onApplyFilters(parsed);
         setOpen(false);
       }
     },
-    [onAddSimpleFilter, onApplyAdvancedQuery]
+    [onApplyFilters]
   );
 
   const applyFieldFilter = useCallback(
     (fieldKey: string, value?: string) => {
-      const fieldDef = FILTER_FIELDS[fieldKey];
-      if (!fieldDef) return;
-      
-      const condition: FilterCondition = {
-        id: generateId(),
-        field: fieldKey,
-        operator: getDefaultOperator(fieldDef.type),
-        value: value || (fieldDef.values ? fieldDef.values[0] : null),
-      };
-      
-      onAddSimpleFilter(condition);
-      setOpen(false);
+      // Build a single-filter group for the selected field with the given value (or first value)
+      const field = FILTER_FIELDS[fieldKey as keyof typeof FILTER_FIELDS];
+      if (!field) return;
+      const targetValue = value ?? field.values[0];
+      const parsed = parseNaturalLanguageFilter(`${fieldKey} ${targetValue}`);
+      if (parsed.items.length > 0 && parsed.items.some(item => item.filters.length > 0)) {
+        onApplyFilters(parsed);
+        setOpen(false);
+      }
     },
-    [onAddSimpleFilter]
+    [onApplyFilters]
   );
 
   const handleKeyDown = useCallback(
@@ -177,23 +158,18 @@ export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdv
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (highlightedIndex === 0) {
-          // AI filter row — only fires when there's input
+          // AI filter row — only fires when there's a natural language query
           if (input.trim()) applyAIFilter(input.trim());
-        } else if (showAdvancedRow && highlightedIndex === 1) {
-          // Advanced filter row
-          onAdvancedClick();
-          setOpen(false);
         } else {
           // Field / value row
-          const fieldIndex = showAdvancedRow ? highlightedIndex - 2 : highlightedIndex - 1;
-          const row = visibleFieldRows[fieldIndex];
+          const row = visibleFieldRows[highlightedIndex - 1];
           if (row) applyFieldFilter(row.key, row.value);
         }
       } else if (e.key === "Escape") {
         setOpen(false);
       }
     },
-    [highlightedIndex, input, totalItems, applyAIFilter, applyFieldFilter, visibleFieldRows, showAdvancedRow, onAdvancedClick]
+    [highlightedIndex, input, totalItems, applyAIFilter, applyFieldFilter]
   );
 
   return (
@@ -227,14 +203,14 @@ export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdv
               setHighlightedIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Filter or describe what you want..."
+            placeholder="Filter..."
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
         </div>
 
         {/* List */}
         <div className="py-1 max-h-72 overflow-y-auto">
-          {/* AI Filter row — always first; only actionable when input exists */}
+          {/* AI Filter row — always first; only actionable when input is natural language */}
           <button
             onMouseEnter={() => setHighlightedIndex(0)}
             onClick={() => {
@@ -260,43 +236,19 @@ export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdv
             </span>
           </button>
 
-          {/* Advanced filter row — only show when no input */}
-          {!input.trim() && (
-            <button
-              onMouseEnter={() => setHighlightedIndex(1)}
-              onClick={() => {
-                onAdvancedClick();
-                setOpen(false);
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-3 py-2 text-left transition-colors",
-                highlightedIndex === 1 ? "bg-secondary" : "hover:bg-secondary/60"
-              )}
-            >
-              <span className="flex items-center justify-center w-5 h-5 text-muted-foreground shrink-0">
-                <Sliders className="w-4 h-4" />
-              </span>
-              <span className="text-sm text-muted-foreground">
-                Advanced filter...
-              </span>
-            </button>
-          )}
-
           {/* Divider — only when field rows are visible */}
           {(visibleFieldRows.length > 0 || (!isNL && input.trim())) && (
             <div className="my-1 border-t border-border" />
           )}
 
-          {/* Field / value rows — filtered when single-token, full list when no input */}
+          {/* Field / value rows — filtered when single-token, full list for NL */}
           {visibleFieldRows.length === 0 && input.trim() && !isNL ? (
             <p className="px-3 py-4 text-xs text-muted-foreground text-center">
               No matching filters. Press Enter to use AI Filter.
             </p>
           ) : (
             visibleFieldRows.map((row, idx) => {
-              // When no input: AI=0, Advanced=1, fields start at 2
-              // When typing: AI=0, fields start at 1
-              const rowIndex = showAdvancedRow ? idx + 2 : idx + 1;
+              const rowIndex = idx + 1;
               return (
                 <button
                   key={`${row.key}-${row.value ?? idx}`}
@@ -314,9 +266,9 @@ export function AIFilterCommand({ onAddSimpleFilter, onApplyAdvancedQuery, onAdv
                   </span>
                   <span className="text-sm text-foreground">
                     {row.label}
-                    {row.value && (
+                    {row.value && !isNL && (
                       <span className="ml-1.5 text-muted-foreground font-normal">
-                        = {row.value}
+                        = {row.value.charAt(0).toUpperCase() + row.value.slice(1)}
                       </span>
                     )}
                   </span>

@@ -12,7 +12,6 @@ import {
   Columns3,
   TrendingUp,
   TrendingDown,
-  Minus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,61 +25,61 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
 import { useSavedViews } from "@/lib/saved-views-context";
 import { PageHeader } from "@/components/page-header";
 
-const tabs = ["All", "High Risk", "Medium Risk", "Low Risk"];
+const tabs = ["All", "High Coverage", "Low Coverage", "Critical"];
 
 const coverageData = [
-  { id: 1, repository: "frontend-app", coverage: 87, trend: "up", criticalIssues: 2, highIssues: 5, mediumIssues: 12, lowIssues: 28, lastScan: "2h ago", riskLevel: "Medium Risk" },
-  { id: 2, repository: "api-gateway", coverage: 94, trend: "stable", criticalIssues: 0, highIssues: 1, mediumIssues: 4, lowIssues: 15, lastScan: "1h ago", riskLevel: "Low Risk" },
-  { id: 3, repository: "auth-service", coverage: 72, trend: "down", criticalIssues: 5, highIssues: 8, mediumIssues: 18, lowIssues: 32, lastScan: "30m ago", riskLevel: "High Risk" },
-  { id: 4, repository: "payment-processor", coverage: 91, trend: "up", criticalIssues: 1, highIssues: 2, mediumIssues: 6, lowIssues: 10, lastScan: "4h ago", riskLevel: "Low Risk" },
-  { id: 5, repository: "data-pipeline", coverage: 65, trend: "down", criticalIssues: 8, highIssues: 12, mediumIssues: 25, lowIssues: 45, lastScan: "15m ago", riskLevel: "High Risk" },
-  { id: 6, repository: "notification-service", coverage: 82, trend: "stable", criticalIssues: 3, highIssues: 6, mediumIssues: 14, lowIssues: 22, lastScan: "3h ago", riskLevel: "Medium Risk" },
-  { id: 7, repository: "user-management", coverage: 88, trend: "up", criticalIssues: 1, highIssues: 3, mediumIssues: 8, lowIssues: 18, lastScan: "1h ago", riskLevel: "Low Risk" },
-  { id: 8, repository: "analytics-engine", coverage: 78, trend: "down", criticalIssues: 4, highIssues: 7, mediumIssues: 16, lowIssues: 30, lastScan: "45m ago", riskLevel: "Medium Risk" },
-  { id: 9, repository: "cms-backend", coverage: 58, trend: "down", criticalIssues: 10, highIssues: 15, mediumIssues: 28, lowIssues: 52, lastScan: "20m ago", riskLevel: "High Risk" },
-  { id: 10, repository: "mobile-api", coverage: 95, trend: "up", criticalIssues: 0, highIssues: 0, mediumIssues: 3, lowIssues: 8, lastScan: "2h ago", riskLevel: "Low Risk" },
+  { id: 1, name: "auth-service", type: "Service", coverage: 94, lines: 1250, covered: 1175, status: "excellent", trend: "up", lastUpdated: "2 hours ago" },
+  { id: 2, name: "payment-gateway", type: "Service", coverage: 87, lines: 890, covered: 774, status: "good", trend: "up", lastUpdated: "5 hours ago" },
+  { id: 3, name: "user-management", type: "Module", coverage: 72, lines: 2100, covered: 1512, status: "needs-work", trend: "down", lastUpdated: "1 day ago" },
+  { id: 4, name: "notification-service", type: "Service", coverage: 45, lines: 560, covered: 252, status: "critical", trend: "down", lastUpdated: "3 days ago" },
+  { id: 5, name: "data-analytics", type: "Module", coverage: 91, lines: 3400, covered: 3094, status: "excellent", trend: "stable", lastUpdated: "6 hours ago" },
+  { id: 6, name: "api-gateway", type: "Service", coverage: 68, lines: 1800, covered: 1224, status: "needs-work", trend: "up", lastUpdated: "12 hours ago" },
+  { id: 7, name: "search-engine", type: "Module", coverage: 82, lines: 950, covered: 779, status: "good", trend: "stable", lastUpdated: "1 day ago" },
+  { id: 8, name: "cache-layer", type: "Service", coverage: 38, lines: 420, covered: 160, status: "critical", trend: "down", lastUpdated: "5 days ago" },
+  { id: 9, name: "file-storage", type: "Module", coverage: 76, lines: 680, covered: 517, status: "needs-work", trend: "up", lastUpdated: "8 hours ago" },
+  { id: 10, name: "logging-service", type: "Service", coverage: 89, lines: 340, covered: 303, status: "good", trend: "stable", lastUpdated: "4 hours ago" },
 ];
 
-function CoverageBar({ coverage }: { coverage: number }) {
-  const color = coverage >= 90 ? "bg-green-500" : coverage >= 75 ? "bg-yellow-500" : "bg-red-500";
-  return (
-    <div className="flex items-center gap-2">
-      <Progress value={coverage} className="h-2 w-24" indicatorClassName={color} />
-      <span className="text-sm font-medium w-10">{coverage}%</span>
-    </div>
-  );
-}
-
-function RiskBadge({ risk }: { risk: string }) {
-  const config = {
-    "Low Risk": "text-green-600 bg-green-50 border-green-200",
-    "Medium Risk": "text-yellow-600 bg-yellow-50 border-yellow-200",
-    "High Risk": "text-red-600 bg-red-50 border-red-200",
-  }[risk] || "text-muted-foreground bg-muted";
-
-  const Icon = risk === "High Risk" ? ShieldX : risk === "Medium Risk" ? ShieldAlert : ShieldCheck;
+function CoverageBadge({ coverage }: { coverage: number }) {
+  let config = "text-muted-foreground bg-muted";
+  
+  if (coverage >= 90) {
+    config = "text-green-600 bg-green-50 border-green-200";
+  } else if (coverage >= 75) {
+    config = "text-blue-600 bg-blue-50 border-blue-200";
+  } else if (coverage >= 50) {
+    config = "text-yellow-600 bg-yellow-50 border-yellow-200";
+  } else {
+    config = "text-red-600 bg-red-50 border-red-200";
+  }
 
   return (
-    <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border", config)}>
-      <Icon className="w-3 h-3" />
-      {risk}
+    <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border", config)}>
+      {coverage}%
     </span>
   );
 }
 
-function TrendIndicator({ trend }: { trend: string }) {
-  const config = {
-    up: { icon: TrendingUp, color: "text-green-600" },
-    down: { icon: TrendingDown, color: "text-red-600" },
-    stable: { icon: Minus, color: "text-muted-foreground" },
-  }[trend] || { icon: Minus, color: "text-muted-foreground" };
+function StatusIcon({ status }: { status: string }) {
+  const icons = {
+    excellent: <ShieldCheck className="w-4 h-4 text-green-600" />,
+    good: <Shield className="w-4 h-4 text-blue-600" />,
+    "needs-work": <ShieldAlert className="w-4 h-4 text-yellow-600" />,
+    critical: <ShieldX className="w-4 h-4 text-red-600" />,
+  };
+  return icons[status as keyof typeof icons] || <Shield className="w-4 h-4 text-muted-foreground" />;
+}
 
-  const Icon = config.icon;
-  return <Icon className={cn("w-4 h-4", config.color)} />;
+function TrendIndicator({ trend }: { trend: string }) {
+  if (trend === "up") {
+    return <TrendingUp className="w-4 h-4 text-green-600" />;
+  } else if (trend === "down") {
+    return <TrendingDown className="w-4 h-4 text-red-600" />;
+  }
+  return <span className="w-4 h-4 inline-block text-center text-muted-foreground">-</span>;
 }
 
 export function CoveragePage() {
@@ -93,8 +92,12 @@ export function CoveragePage() {
   const selectedView = savedViews.find((v) => v.id === selectedViewId);
 
   const filteredData = coverageData.filter((item) => {
-    const matchesTab = activeTab === "All" || item.riskLevel === activeTab;
-    const matchesSearch = item.repository.toLowerCase().includes(searchQuery.toLowerCase());
+    let matchesTab = activeTab === "All";
+    if (activeTab === "High Coverage") matchesTab = item.coverage >= 80;
+    if (activeTab === "Low Coverage") matchesTab = item.coverage < 50;
+    if (activeTab === "Critical") matchesTab = item.status === "critical";
+    
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesTab && matchesSearch;
   });
 
@@ -129,10 +132,10 @@ export function CoveragePage() {
     setIsModified(false);
   };
 
-  const averageCoverage = Math.round(coverageData.reduce((acc, d) => acc + d.coverage, 0) / coverageData.length);
-  const totalCritical = coverageData.reduce((acc, d) => acc + d.criticalIssues, 0);
-  const totalHigh = coverageData.reduce((acc, d) => acc + d.highIssues, 0);
-  const highRiskCount = coverageData.filter(d => d.riskLevel === "High Risk").length;
+  const avgCoverage = Math.round(coverageData.reduce((acc, d) => acc + d.coverage, 0) / coverageData.length);
+  const excellentCount = coverageData.filter(d => d.status === "excellent").length;
+  const criticalCount = coverageData.filter(d => d.status === "critical").length;
+  const totalLines = coverageData.reduce((acc, d) => acc + d.lines, 0);
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden bg-background">
@@ -168,7 +171,7 @@ export function CoveragePage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search repositories..."
+            placeholder="Search modules..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -190,26 +193,26 @@ export function CoveragePage() {
           <div className="flex items-center gap-2 mb-1">
             <Shield className="w-4 h-4 text-muted-foreground" />
           </div>
-          <div className="text-2xl font-bold text-foreground">{averageCoverage}%</div>
+          <div className="text-2xl font-bold text-foreground">{avgCoverage}%</div>
           <div className="text-sm text-muted-foreground">Average Coverage</div>
         </div>
         <div className="p-4 rounded-lg border bg-card">
-          <div className="text-2xl font-bold text-foreground">{coverageData.length}</div>
-          <div className="text-sm text-muted-foreground">Total Repositories</div>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-green-600" />
+            <div className="text-2xl font-bold text-green-600">{excellentCount}</div>
+          </div>
+          <div className="text-sm text-muted-foreground">Excellent Coverage</div>
         </div>
         <div className="p-4 rounded-lg border bg-card">
           <div className="flex items-center gap-2">
             <ShieldX className="w-5 h-5 text-red-600" />
-            <div className="text-2xl font-bold text-red-600">{totalCritical}</div>
+            <div className="text-2xl font-bold text-red-600">{criticalCount}</div>
           </div>
-          <div className="text-sm text-muted-foreground">Critical Issues</div>
+          <div className="text-sm text-muted-foreground">Critical</div>
         </div>
         <div className="p-4 rounded-lg border bg-card">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-orange-600" />
-            <div className="text-2xl font-bold text-orange-600">{highRiskCount}</div>
-          </div>
-          <div className="text-sm text-muted-foreground">High Risk Repos</div>
+          <div className="text-2xl font-bold text-foreground">{totalLines.toLocaleString()}</div>
+          <div className="text-sm text-muted-foreground">Total Lines</div>
         </div>
       </div>
 
@@ -225,15 +228,14 @@ export function CoveragePage() {
                     onCheckedChange={handleSelectAll}
                   />
                 </TableHead>
-                <TableHead>Repository</TableHead>
+                <TableHead>Module</TableHead>
+                <TableHead>Type</TableHead>
                 <TableHead>Coverage</TableHead>
+                <TableHead>Lines</TableHead>
+                <TableHead>Covered</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Trend</TableHead>
-                <TableHead>Risk Level</TableHead>
-                <TableHead>Critical</TableHead>
-                <TableHead>High</TableHead>
-                <TableHead>Medium</TableHead>
-                <TableHead>Low</TableHead>
-                <TableHead>Last Scan</TableHead>
+                <TableHead>Last Updated</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
@@ -246,27 +248,19 @@ export function CoveragePage() {
                       onCheckedChange={(checked) => handleSelectRow(row.id, !!checked)}
                     />
                   </TableCell>
-                  <TableCell className="font-medium">{row.repository}</TableCell>
-                  <TableCell><CoverageBar coverage={row.coverage} /></TableCell>
+                  <TableCell className="font-medium">{row.name}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm">{row.type}</TableCell>
+                  <TableCell><CoverageBadge coverage={row.coverage} /></TableCell>
+                  <TableCell className="font-mono text-sm">{row.lines.toLocaleString()}</TableCell>
+                  <TableCell className="font-mono text-sm text-muted-foreground">{row.covered.toLocaleString()}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <StatusIcon status={row.status} />
+                      <span className="text-sm capitalize">{row.status.replace("-", " ")}</span>
+                    </div>
+                  </TableCell>
                   <TableCell><TrendIndicator trend={row.trend} /></TableCell>
-                  <TableCell><RiskBadge risk={row.riskLevel} /></TableCell>
-                  <TableCell>
-                    {row.criticalIssues > 0 ? (
-                      <span className="text-red-600 font-medium">{row.criticalIssues}</span>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {row.highIssues > 0 ? (
-                      <span className="text-orange-600 font-medium">{row.highIssues}</span>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{row.mediumIssues}</TableCell>
-                  <TableCell className="text-muted-foreground">{row.lowIssues}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{row.lastScan}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm">{row.lastUpdated}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon" className="h-8 w-8">
                       <MoreHorizontal className="w-4 h-4" />
